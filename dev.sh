@@ -21,9 +21,12 @@ for port in 3000 3001; do
   fi
 done
 
-# La base PostgreSQL (port 5433 d'après la config locale) doit répondre, sinon le backend plante.
-if command -v pg_isready >/dev/null 2>&1 && ! pg_isready -q -p 5433; then
-  echo "${ROUGE}PostgreSQL ne répond pas sur le port 5433. Démarre-le d'abord, puis relance ./dev.sh.${FIN}"
+# La base PostgreSQL doit répondre, sinon le backend plante.
+# Le port est lu dans DATABASE_URL (backend/.env) ; à défaut, 5432.
+pg_port=$(grep -E '^DATABASE_URL=' backend/.env 2>/dev/null | head -n1 | sed -E 's#^[^@]*@[^:/]+:([0-9]+)/.*#\1#')
+case "$pg_port" in ''|*[!0-9]*) pg_port=5432 ;; esac
+if command -v pg_isready >/dev/null 2>&1 && ! pg_isready -q -p "$pg_port"; then
+  echo "${ROUGE}PostgreSQL ne répond pas sur le port $pg_port. Démarre-le d'abord, puis relance ./dev.sh.${FIN}"
   exit 1
 fi
 

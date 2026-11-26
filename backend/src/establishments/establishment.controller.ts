@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { QuitusService } from '../students/quitus.service.js';
 import { DocumentService } from '../documents/document.service.js';
+import { MailService } from '../mail/mail.service.js';
 import { candidatureRequirementScope, documentTypeSlug } from '../documents/document-type.js';
 
 type VerifyQuitusBody = { code?: unknown; establishment?: unknown };
@@ -50,7 +51,7 @@ type InterfaceSettingsBody = { settings?: unknown };
 
 @Controller()
 export class EstablishmentController {
-  constructor(private readonly prisma: PrismaService, private readonly authService: AuthService, private readonly quitusService: QuitusService, private readonly documentService: DocumentService) {}
+  constructor(private readonly prisma: PrismaService, private readonly authService: AuthService, private readonly quitusService: QuitusService, private readonly documentService: DocumentService, private readonly mailService: MailService) {}
 
   @Get('establishments/:name/curriculum')
   async publicCurriculum(@Param('name') name: string) { return this.curriculum(true, name); }
@@ -183,7 +184,11 @@ export class EstablishmentController {
       ...Object.fromEntries(optionalFields.filter((field) => body[field] !== undefined).map((field) => [field, text(body[field]).value])),
     };
     try {
-      return await this.prisma.enrolledStudent.update({ where: { id: current.id }, data, include: { quitus: true } });
+      const [, updated] = await this.prisma.$transaction([
+        this.prisma.quitus.updateMany({ where: { enrollmentId: email && email !== current.email?.toLowerCase() ? current.id : { in: [] } }, data: { emailPending: true } }),
+        this.prisma.enrolledStudent.update({ where: { id: current.id }, data, include: { quitus: true } }),
+      ]);
+      return updated;
     } catch (error: unknown) {
       if (this.isUniqueError(error)) throw new BadRequestException('Un étudiant utilise déjà cette adresse e-mail.');
       throw error;
@@ -413,9 +418,48 @@ export class EstablishmentController {
     if (ids && !ids.length) throw new BadRequestException('Sélectionnez au moins un étudiant.');
     const students = await this.prisma.enrolledStudent.findMany({ where: { establishment, active: true, deletedAt: null, ...(ids ? { id: { in: ids } } : {}) }, include: { quitus: true } });
     const missing = students.filter((student) => !student.quitus);
-    await this.prisma.$transaction(missing.map((student) => this.prisma.quitus.create({ data: { code: this.code(), studentName: student.fullName, studentEmail: student.email, establishment, issuedById: manager.id, enrollmentId: student.id } })));
-    return { created: missing.length, alreadyGenerated: students.length - missing.length };
+    const created = await this.prisma.$transaction(missing.map((student) => this.prisma.quitus.create({ data: { code: this.code(), studentName: student.fullName, studentEmail: student.email, emailPending: true, establishment, issuedById: manager.id, enrollmentId: student.id } })));
+    const createdByStudent = new Map(created.map((quitus) => [quitus.enrollmentId, quitus]));
+    const toSend = students.flatMap((student) => {
+      const quitus = createdByStudent.get(student.id) ?? (student.quitus?.emailPending ? student.quitus : undefined);
+      return quitus ? [{ id: quitus.id, code: quitus.code, fullName: student.fullName, email: student.email ?? '' }] : [];
+    });
+    return { created: created.length, alreadyGenerated: students.length - created.length, ...(await this.emailQuitus(toSend, establishment)) };
   }
+
+  // Renvoi d'un quitus existant à l'adresse actuelle de la fiche (e-mail non reçu…).
+  @Post('establishment/isstm/students/:id/quitus/send')
+  async resendQuitus(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    const establishment = await this.adminEstablishment(authorization);
+    const student = await this.activeStudent(id, establishment);
+    const quitus = await this.prisma.quitus.findUnique({ where: { enrollmentId: student.id } });
+    if (!student.active || !quitus) throw new BadRequestException('Aucun quitus à envoyer pour cet étudiant.');
+    const email = student.email ?? '';
+    if (!this.isCompleteEmail(email)) throw new BadRequestException('L’adresse e-mail de la fiche est absente ou incomplète : corrigez-la puis réessayez.');
+    await this.sendQuitus({ id: quitus.id, code: quitus.code, fullName: student.fullName, email }, establishment);
+    return { email };
+  }
+
+  // Envoi après l'enregistrement : un échec n'annule pas le quitus, qui reste « à envoyer ». Par petits lots pour ménager le serveur d'envoi.
+  private async emailQuitus(quitus: { id: string; code: string; fullName: string; email: string }[], establishment: string) {
+    const recipients = quitus.filter((item) => item.email);
+    let emailSent = 0;
+    for (let start = 0; start < recipients.length; start += 5) {
+      const results = await Promise.allSettled(recipients.slice(start, start + 5).map(async (item) => {
+        if (!this.isCompleteEmail(item.email)) throw new BadRequestException('Adresse e-mail incomplète.');
+        await this.sendQuitus(item, establishment);
+      }));
+      emailSent += results.filter((result) => result.status === 'fulfilled').length;
+    }
+    return { emailSent, emailFailed: recipients.length - emailSent, withoutEmail: quitus.length - recipients.length };
+  }
+
+  private async sendQuitus(item: { id: string; code: string; fullName: string; email: string }, establishment: string) {
+    await this.mailService.sendQuitusEmail(item.email, item.fullName, item.code, establishment);
+    await this.prisma.quitus.update({ where: { id: item.id }, data: { emailPending: false, studentEmail: item.email } });
+  }
+
+  private isCompleteEmail(email: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 
   // Étape 1 : vérifie que le quitus est celui du demandeur (ou envoie un code à l'e-mail de la fiche).
   @Post('quitus/verify')

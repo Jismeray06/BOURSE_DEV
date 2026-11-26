@@ -137,6 +137,29 @@ export class MailService {
     }
   }
 
+  // Envoie à l'étudiant le quitus que son établissement vient de générer.
+  async sendQuitusEmail(recipient: string, fullName: string, code: string, establishment: string) {
+    const loginUrl = new URL('/login', process.env.FRONTEND_URL ?? 'http://localhost:3000').toString();
+    try {
+      await this.deliver({
+        to: recipient,
+        subject: 'Votre quitus est disponible',
+        text: `Bonjour ${fullName},\n\nVotre établissement (${establishment}) a généré votre quitus : ${code}\n\nSaisissez ce code sur la plateforme lors du dépôt de votre dossier de bourse. Ce quitus est personnel : ne le communiquez à personne.\n\nSe connecter : ${loginUrl}`,
+        content: {
+          preheader: 'Votre établissement a généré votre quitus.',
+          title: 'Votre quitus est disponible',
+          fullName,
+          paragraphs: [`Votre établissement (<strong>${this.escapeHtml(establishment)}</strong>) a généré votre quitus. Saisissez ce code sur la plateforme lors du dépôt de votre dossier de bourse :`],
+          highlight: { accent: 'blue', html: `<span style="display:block;text-align:center;font-size:24px;font-weight:bold;letter-spacing:3px;font-family:'Courier New',monospace;">${this.escapeHtml(code)}</span>` },
+          button: { label: 'Accéder à la plateforme', url: loginUrl },
+          notes: ['Ce quitus est personnel : ne le communiquez à personne.'],
+        },
+      });
+    } catch {
+      throw new ServiceUnavailableException("L'e-mail du quitus n'a pas pu être envoyé.");
+    }
+  }
+
   async sendQuitusCodeEmail(recipient: string, fullName: string, code: string) {
     try {
       await this.deliver({

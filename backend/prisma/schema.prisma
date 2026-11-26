@@ -169,6 +169,8 @@ model Quitus {
   code          String   @unique
   studentName   String
   studentEmail  String?
+  // Vrai tant que le quitus reste à envoyer à l'adresse actuelle de la fiche.
+  emailPending  Boolean  @default(false)
   establishment String
   issuedAt      DateTime @default(now())
   issuedById    String?

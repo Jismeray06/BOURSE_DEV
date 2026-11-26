@@ -779,7 +779,7 @@ npm install
 npm run dev                   # http://localhost:3000
 ```
 
-Scripts : `dev`, `build`, `start`, `lint`. ⚠️ Le fichier [frontend/AGENTS.md](frontend/AGENTS.md) prévient que cette version de Next.js présente des changements incompatibles : consulter `node_modules/next/dist/docs/` avant de modifier le code.
+Scripts : `dev`, `build`, `start`, `lint`. ⚠️ Le fichier [frontend/AGENTS.md](../frontend/AGENTS.md) prévient que cette version de Next.js présente des changements incompatibles : consulter `node_modules/next/dist/docs/` avant de modifier le code.
 
 ### 12.4 Variables d'environnement backend
 

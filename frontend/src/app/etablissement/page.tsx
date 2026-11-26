@@ -59,7 +59,7 @@ type Student = {
   program: string;
   registrationForm: string;
   active: boolean;
-  quitus: { code: string } | null;
+  quitus: { code: string; emailPending: boolean } | null;
   address?: string | null;
   cin?: string | null;
   nationality?: string | null;
@@ -68,6 +68,8 @@ type Student = {
   deletedAt?: string | null;
 };
 type StudentFilters = { level: string; program: string; form: string; gender: string; status: string; quitus: string };
+// Quitus à générer, ou à envoyer (nouvelle adresse e-mail, envoi en échec).
+const needsQuitus = (student: { quitus: { emailPending: boolean } | null }) => !student.quitus || student.quitus.emailPending;
 const emptyFilters: StudentFilters = { level: "", program: "", form: "", gender: "", status: "", quitus: "" };
 type Secretary = {
   id: string;
@@ -418,7 +420,7 @@ export default function EstablishmentPage() {
     ).slice(0, 8);
   }, [students, existingStudentSearch]);
   const eligibleIds = shownStudents
-    .filter((item) => item.active && !item.quitus)
+    .filter((item) => item.active && needsQuitus(item))
     .map((item) => item.id);
   const allSelected =
     eligibleIds.length > 0 &&
@@ -482,7 +484,7 @@ export default function EstablishmentPage() {
 
   const generateQuitus = async (studentIds: string[]) => {
     if (!studentIds.length)
-      return setMessage("Sélectionnez au moins un étudiant sans quitus.");
+      return setMessage("Sélectionnez au moins un étudiant dont le quitus est à générer ou à envoyer.");
     setSaving(true);
     setMessage("");
     const response = await request("/establishment/isstm/quitus/generate", {
@@ -492,9 +494,27 @@ export default function EstablishmentPage() {
     });
     if (!response.ok) setMessage(await errorMessage(response));
     else {
-      const result = (await response.json()) as { created: number };
-      setMessage(`${result.created} quitus généré(s).`);
+      const result = (await response.json()) as { created: number; emailSent: number; emailFailed: number; withoutEmail: number };
+      setMessage(
+        [
+          `${result.created} quitus généré(s), ${result.emailSent} envoyé(s) par e-mail.`,
+          result.emailFailed ? `${result.emailFailed} envoi(s) en échec.` : "",
+          result.withoutEmail ? `${result.withoutEmail} étudiant(s) sans adresse e-mail.` : "",
+        ].filter(Boolean).join(" "),
+      );
       setSelectedIds([]);
+      await load();
+    }
+    setSaving(false);
+  };
+  const resendQuitus = async (student: Student) => {
+    setSaving(true);
+    setMessage("");
+    const response = await request(`/establishment/isstm/students/${student.id}/quitus/send`, { method: "POST" });
+    if (!response.ok) setMessage(await errorMessage(response));
+    else {
+      const result = (await response.json()) as { email: string };
+      setMessage(`Quitus de ${student.fullName} envoyé à ${result.email}.`);
       await load();
     }
     setSaving(false);
@@ -1094,6 +1114,7 @@ export default function EstablishmentPage() {
             eligibleIds={eligibleIds}
             allSelected={allSelected}
             generateQuitus={generateQuitus}
+            resendQuitus={resendQuitus}
             canGenerateQuitus={isEstablishmentAdmin}
             saving={saving}
             viewDossier={setDossierStudentId}
@@ -1569,6 +1590,7 @@ function StudentsView({
   eligibleIds,
   allSelected,
   generateQuitus,
+  resendQuitus,
   canGenerateQuitus,
   saving,
   viewDossier,
@@ -1588,6 +1610,7 @@ function StudentsView({
   eligibleIds: string[];
   allSelected: boolean;
   generateQuitus: (ids: string[]) => Promise<void>;
+  resendQuitus: (student: Student) => Promise<void>;
   canGenerateQuitus: boolean;
   saving: boolean;
   viewDossier: (id: string) => void;
@@ -1617,6 +1640,17 @@ function StudentsView({
       <span className="font-mono text-xs text-emerald-400">
         <CheckCircle2 className="mr-1 inline h-4 w-4" />
         {item.quitus.code}
+        {item.quitus.emailPending && <span className="mt-1 block font-sans text-amber-400">Non envoyé</span>}
+        {canGenerateQuitus && item.active && (
+          <button
+            type="button"
+            onClick={() => void resendQuitus(item)}
+            disabled={saving}
+            className={`mt-1 block rounded-lg border border-blue-500/40 px-2 py-1 font-sans text-xs text-blue-300 disabled:opacity-50 ${touch}`}
+          >
+            Renvoyer par e-mail
+          </button>
+        )}
       </span>
     ) : (
       <span className="text-xs text-amber-400">Non généré</span>
@@ -1682,7 +1716,7 @@ function StudentsView({
               checked={allSelected}
               onChange={toggleAll}
             />
-            Sélectionner tous les étudiants sans quitus
+            Sélectionner tous les quitus à générer ou à envoyer
           </label>
         )}
         {loading ? (
@@ -1697,7 +1731,7 @@ function StudentsView({
                 {canGenerateQuitus && <input
                   type="checkbox"
                   className="mt-1 h-5 w-5 shrink-0"
-                  disabled={!!item.quitus}
+                  disabled={!needsQuitus(item)}
                   checked={selectedIds.includes(item.id)}
                   onChange={() => toggleOne(item.id)}
                 />}
@@ -1762,7 +1796,7 @@ function StudentsView({
                   {canGenerateQuitus && <td className="p-3">
                     <input
                       type="checkbox"
-                      disabled={!!item.quitus}
+                      disabled={!needsQuitus(item)}
                       checked={selectedIds.includes(item.id)}
                       onChange={() => toggleOne(item.id)}
                     />
