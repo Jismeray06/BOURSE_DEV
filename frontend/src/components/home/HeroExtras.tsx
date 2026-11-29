@@ -48,10 +48,10 @@ export function HeroGlow({ forceDark = false }: { forceDark?: boolean }) {
         </>
       )}
       {GLOW_LINES.map((line, index) => (
-        <span key={index} className={`absolute h-0.5 rounded-full ${GLOW_LINE[tone]}`} style={{ left: line.left, top: line.top, width: line.width, transform: `rotate(${line.rotate}deg)` }} />
+        <span key={index} className={`absolute hidden h-0.5 rounded-full sm:block ${GLOW_LINE[tone]}`} style={{ left: line.left, top: line.top, width: line.width, transform: `rotate(${line.rotate}deg)` }} />
       ))}
       {GLOW_DOTS.map((dot, index) => (
-        <span key={index} className={`absolute rounded-full ${GLOW_DOT[tone]}`} style={{ left: dot.left, top: dot.top, width: dot.size, height: dot.size }} />
+        <span key={index} className={`absolute hidden rounded-full sm:block ${GLOW_DOT[tone]}`} style={{ left: dot.left, top: dot.top, width: dot.size, height: dot.size }} />
       ))}
     </div>
   );

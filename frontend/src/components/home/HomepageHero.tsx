@@ -16,8 +16,8 @@ function HighlightedTitle({ title }: { title: string }) {
   if (!match) return <>{title}</>;
   return (
     <>
-      {title.slice(0, match.index).trimEnd()}
-      <span className="block">{match[0]}</span>
+      {title.slice(0, match.index).trimEnd()}{' '}
+      <span className="sm:block">{match[0]}</span>{' '}
       {title.slice(match.index + match[0].length).trimStart()}
     </>
   );
@@ -82,11 +82,14 @@ export function HeroContent({
   primary,
   secondary,
   tone = 'dark',
+  split = false,
 }: {
   settings: SiteSettings;
   primary: { label: ReactNode; onClick: () => void; editable?: boolean };
   secondary?: { label: ReactNode; onClick: () => void };
   tone?: 'light' | 'dark';
+  /** Texte aligné à gauche sur grand écran, quand un autre bloc occupe la droite du bandeau. */
+  split?: boolean;
 }) {
   const { editMode, editHero } = useHomeEdit();
   const { styles } = useHomepageContent();
@@ -94,26 +97,26 @@ export function HeroContent({
   const shown = (value: string) => (editMode ? value : translateSetting(value, language));
   const light = tone === 'light';
   return (
-    <div className="mx-auto max-w-3xl space-y-6 text-center">
-      <h1 className={`font-[family-name:var(--font-heading)] text-4xl font-bold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl xl:text-7xl ${light ? 'text-[#0b2c55]' : 'text-white'}`}>
+    <div className={`mx-auto max-w-3xl space-y-4 text-center sm:space-y-6 ${split ? 'lg:mx-0 lg:text-left' : ''}`}>
+      <h1 className={`font-[family-name:var(--font-heading)] text-balance text-3xl font-bold leading-[1.15] tracking-tight min-[375px]:text-4xl sm:text-5xl ${split ? 'xl:text-6xl' : 'lg:text-6xl xl:text-7xl'} ${light ? 'text-[#0b2c55]' : 'text-white'}`}>
         <span style={styleToCss(styles.heroTitle)}><HighlightedTitle title={shown(settings.heroTitle)} /></span>
         <EditPencil label="Modifier le titre" onClick={() => editHero('heroTitle')} className="ml-2" />
       </h1>
 
-      <p className={`mx-auto max-w-xl text-base leading-relaxed sm:text-lg ${light ? 'text-slate-800' : 'text-slate-100'}`}>
+      <p className={`mx-auto max-w-xl text-sm leading-relaxed sm:text-lg ${split ? 'lg:mx-0' : ''} ${light ? 'text-slate-800' : 'text-slate-100'}`}>
         <span style={styleToCss(styles.heroSubtitle)}>{shown(settings.heroSubtitle)}</span>
         <EditPencil label="Modifier le sous-titre" onClick={() => editHero('heroSubtitle')} className="ml-2" />
       </p>
 
-      <p className={`mx-auto max-w-xl text-sm sm:text-base ${light ? 'text-slate-500' : 'text-slate-200/90'}`}><HomeText contentKey="hero.lead" /></p>
+      <p className={`mx-auto hidden max-w-xl text-sm sm:block sm:text-base ${split ? 'lg:mx-0' : ''} ${light ? 'text-slate-500' : 'text-slate-200/90'}`}><HomeText contentKey="hero.lead" /></p>
 
-      <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+      <div className={`flex flex-col items-center justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3 ${split ? 'lg:justify-start' : ''}`}>
         {/* En mode personnalisation, le crayon reste sur la même ligne que le bouton (y compris sur téléphone). */}
         <div className={editMode && primary.editable ? 'flex items-center justify-center gap-2' : 'contents'}>
           <button
             type="button"
             onClick={primary.onClick}
-            className={`flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-500 ${editMode && primary.editable ? 'flex-1 sm:flex-none' : ''}`}
+            className={`flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-blue-500 max-sm:min-h-10! max-sm:w-64 sm:whitespace-nowrap sm:rounded-lg sm:px-6 sm:py-3.5 sm:text-sm ${editMode && primary.editable ? 'flex-1 sm:flex-none' : ''}`}
           >
             <FileText className="h-4 w-4" aria-hidden />
             <span style={styleToCss(styles.ctaSecondaryLabel)}>{primary.label}</span>
@@ -124,7 +127,7 @@ export function HeroContent({
           <button
             type="button"
             onClick={secondary.onClick}
-            className={`flex items-center justify-center gap-2 rounded-lg border px-6 py-3.5 text-sm font-semibold transition ${light ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50' : 'border-white/50 text-white hover:bg-white/10'}`}
+            className={`flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-[13px] font-semibold transition max-sm:min-h-10! max-sm:w-64 sm:whitespace-nowrap sm:rounded-lg sm:px-6 sm:py-3.5 sm:text-sm ${light ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50' : 'border-white/50 text-white hover:bg-white/10'}`}
           >
             <Eye className="h-4 w-4" aria-hidden />
             <span>{secondary.label}</span>

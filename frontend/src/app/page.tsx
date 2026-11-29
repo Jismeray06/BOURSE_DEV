@@ -10,7 +10,7 @@ import { HomeEditProvider, HomeText, useHomeEdit } from '../components/home/Home
 import { HomeNavbar } from '../components/home/HomeNavbar';
 import { HomeSetting } from '../components/home/HomeSetting';
 import { HeroGlow, HeroStats } from '../components/home/HeroExtras';
-import { EstablishmentsSection } from '../components/home/EstablishmentsSection';
+import { HeroEstablishments } from '../components/home/HeroEstablishments';
 import { FaqSection } from '../components/home/FaqSection';
 import { HomeFooter } from '../components/home/HomeFooter';
 import { LOGIN_PATH, useDashboardPath } from '../components/home/useHomeSession';
@@ -91,7 +91,7 @@ function HomeBody({ settings, darkMode, onToggleTheme }: { settings: SiteSetting
       <HomeNavbar settings={settings} darkMode={darkMode} onToggleTheme={onToggleTheme} />
 
       {/* --- HERO SECTION --- */}
-      <section id="accueil" className={`relative flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col overflow-hidden lg:min-h-[calc(100svh-5rem)] lg:scroll-mt-20 ${lightHero ? 'bg-gradient-to-b from-white via-sky-50/70 to-white' : 'bg-[#06233b]'}`}>
+      <section id="accueil" className={`relative flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col overflow-hidden lg:min-h-[calc(100svh-6rem)] lg:scroll-mt-24 ${lightHero ? 'bg-gradient-to-b from-white via-sky-50/70 to-white' : 'bg-[#06233b]'}`}>
         {showDefaultCarousel ? (
           <div className="absolute inset-0">
             {CAMPUS_IMAGES.map((item, index) => (
@@ -124,17 +124,22 @@ function HomeBody({ settings, darkMode, onToggleTheme }: { settings: SiteSetting
         {/* Décor lumineux : sur le carrousel par défaut et sur les fonds unis ou dégradés, pas sur des photos personnalisées. */}
         {(showDefaultCarousel || settings.heroBackgroundType !== 'IMAGE') && <HeroGlow forceDark={!lightHero} />}
 
-        <div className="relative z-10 flex w-full flex-1 items-center justify-center px-5 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <HeroContent
-            settings={settings}
-            tone={lightHero ? 'light' : 'dark'}
-            primary={
-              dashboardPath
-                ? { label: <HomeText contentKey="navbar.1" />, onClick: () => router.push(dashboardPath) }
-                : { label: <HomeSetting value={settings.ctaSecondaryLabel} />, onClick: () => goToLogin(settings.ctaSecondaryLink), editable: true }
-            }
-            secondary={dashboardPath ? undefined : { label: <HomeText contentKey="hero.trackingLabel" />, onClick: () => router.push(LOGIN_PATH) }}
-          />
+        <div className="relative z-10 flex w-full flex-1 items-center justify-center px-5 pb-10 pt-5 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          {/* Grand écran : texte à gauche, établissements à droite. Petit écran : l’un sous l’autre. */}
+          <div className="mx-auto grid w-full max-w-7xl items-center gap-6 sm:gap-12 lg:grid-cols-[1.2fr_1fr]">
+            <HeroContent
+              split
+              settings={settings}
+              tone={lightHero ? 'light' : 'dark'}
+              primary={
+                dashboardPath
+                  ? { label: <HomeText contentKey="navbar.1" />, onClick: () => router.push(dashboardPath) }
+                  : { label: <HomeSetting value={settings.ctaSecondaryLabel} />, onClick: () => goToLogin(settings.ctaSecondaryLink), editable: true }
+              }
+              secondary={dashboardPath ? undefined : { label: <HomeText contentKey="hero.trackingLabel" />, onClick: () => router.push(LOGIN_PATH) }}
+            />
+            <HeroEstablishments tone={lightHero ? 'light' : 'dark'} />
+          </div>
         </div>
 
         {editMode && (
@@ -169,7 +174,6 @@ function HomeBody({ settings, darkMode, onToggleTheme }: { settings: SiteSetting
       <div className="bg-sky-50/70 px-5 py-8 sm:px-6 lg:px-8 dark:bg-[#06233b]">
         <HeroStats />
       </div>
-      <EstablishmentsSection />
       <FaqSection />
       <HomeFooter settings={settings} />
     </>

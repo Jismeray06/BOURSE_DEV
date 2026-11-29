@@ -146,22 +146,22 @@ export function HomeNavbar({ settings, darkMode, onToggleTheme, onSelectAuth }: 
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-800 backdrop-blur dark:border-white/10 dark:bg-[#071f3d]/95 dark:text-white">
-      <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-6 lg:h-20 lg:px-8">
-        <Link href="/#accueil" className="flex min-w-0 items-center gap-3" aria-label="Université de Mahajanga — accueil">
+      <div className="flex h-16 w-full items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:h-24 lg:px-8">
+        <Link href="/#accueil" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="Université de Mahajanga — accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full bg-white object-contain p-1 shadow-md ring-2 ring-slate-200 lg:h-14 lg:w-14 dark:ring-white/20" />
+          <img src={logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full min-[375px]:h-14 min-[375px]:w-14 bg-white object-contain p-0.5 shadow-md ring-2 ring-slate-200 lg:h-[5.5rem] lg:w-[5.5rem] dark:ring-white/20" />
           <span className="min-w-0">
-            <span className="block whitespace-nowrap font-[family-name:var(--font-heading)] text-base font-semibold tracking-tight text-[#0b2c55] sm:text-lg dark:text-white"><HomeText contentKey="navbar.4" /></span>
-            <span className="block truncate text-[10px] font-medium uppercase tracking-wider text-slate-600 sm:overflow-visible sm:whitespace-nowrap dark:text-slate-300"><HomeText contentKey="navbar.5" /></span>
+            <span className="block font-[family-name:var(--font-heading)] text-sm font-semibold leading-tight tracking-tight text-[#0b2c55] sm:whitespace-nowrap sm:text-lg dark:text-white"><HomeText contentKey="navbar.4" /></span>
+            <span className="hidden whitespace-nowrap text-[10px] font-medium uppercase tracking-wider text-slate-600 sm:block dark:text-slate-300"><HomeText contentKey="navbar.5" /></span>
           </span>
         </Link>
         <EditPencil label="Modifier le logo" onClick={editLogo} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <nav aria-label="Navigation principale" className="hidden 2xl:block">
             <NavDropdown activeSection={activeSection} triggerClass={linkClass(NAV_LINKS.find((link) => sectionId(link.href) === activeSection)?.href ?? '')} />
           </nav>
-          <LanguageSwitcher />
+          <div className="hidden sm:block"><LanguageSwitcher /></div>
           <div className="relative hidden sm:block">
             <button
               type="button"
@@ -175,7 +175,7 @@ export function HomeNavbar({ settings, darkMode, onToggleTheme, onSelectAuth }: 
             {searchOpen && <QuickSearch onNavigate={() => setSearchOpen(false)} />}
           </div>
           <div className="hidden items-center gap-2 sm:flex">{actions}</div>
-          <HeroInfoMenu />
+          <div className="hidden sm:block"><HeroInfoMenu /></div>
           <HomeThemeToggle darkMode={darkMode} onToggle={onToggleTheme} onDark />
           <button
             type="button"
@@ -197,6 +197,11 @@ export function HomeNavbar({ settings, darkMode, onToggleTheme, onSelectAuth }: 
               <a key={link.href} href={link.href} onClick={close} className={`${linkClass(link.href)} py-3 after:hidden`}><HomeText contentKey={link.contentKey} /></a>
             ))}
           </nav>
+          {/* Sur téléphone, la langue et les informations importantes sont rangées dans le menu. */}
+          <div className="mt-2 flex items-center justify-end gap-2 sm:hidden">
+            <LanguageSwitcher />
+            <HeroInfoMenu />
+          </div>
           <div className="mt-3 flex flex-col gap-2 sm:hidden [&>a]:py-3">{actions}</div>
         </div>
       )}
