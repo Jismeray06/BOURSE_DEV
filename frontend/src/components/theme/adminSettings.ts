@@ -44,7 +44,7 @@ export const ACCENTS = [
   { name: 'Indigo', value: '#4f46e5' },
   { name: 'Violet', value: '#7c3aed' },
   { name: 'Rose', value: '#db2777' },
-  { name: 'Rouge', value: '#e11d48' },
+  { name: 'Rouge', value: '#dc2626' },
   { name: 'Orange', value: '#ea580c' },
   { name: 'Ambre', value: '#d97706' },
   { name: 'Vert', value: '#059669' },
@@ -98,6 +98,8 @@ export function parseSettings(json: string): AdminSettings | null {
     const result = next as AdminSettings;
     if (!TABS.includes(result.startTab)) result.startTab = 'dashboard';
     if (!HEX.test(result.accent)) result.accent = defaultSettings.accent;
+    // L'ancien « Rouge » tirait sur le rose : les réglages déjà enregistrés passent au vrai rouge.
+    if (result.accent.toLowerCase() === '#e11d48') result.accent = '#dc2626';
     if (result.customBg && !HEX.test(result.customBg)) result.customBg = '';
     if (![87.5, 100, 112.5, 125].includes(result.fontScale)) result.fontScale = 100;
     if (![0, 30, 60, 300].includes(result.autoRefresh)) result.autoRefresh = 0;
@@ -201,20 +203,24 @@ export function buildThemeCss(settings: AdminSettings, systemDark: boolean): str
     });
     css.push(`.platform-theme :is(.bg-white,.bg-slate-900,.bg-slate-900\\/90,.bg-slate-900\\/95)[class*="rounded"]:not([class*="border"]):not(:focus-visible){outline:1px solid ${edge};outline-offset:-1px}`);
 
-    // Barre latérale bleu profond (dérivée de la couleur d'accent) avec texte blanc ; le contenu reste clair.
+    // Barre latérale de la couleur d'accent, avec texte blanc ; le contenu reste clair.
+    // Les surbrillances assombrissent la couleur : un voile blanc la délaverait (le rouge virerait au rose).
     const side = `.platform-theme aside[class*="inset-y-0"][class*="left-0"]`;
     const glass = (opacity: number) => `rgba(255,255,255,${opacity})`;
+    const shade = (opacity: number) => `rgba(0,0,0,${opacity})`;
     const sideRule = (selectors: string[], declaration: string) => css.push(`${selectors.map((item) => `${side} ${item}`).join(',')}{${declaration}!important}`);
-    css.push(`${side}{background-color:${mix(accent, '#000000', 38)}!important;border-color:transparent!important;color:#ffffff}`);
+    css.push(`${side}{background-color:${accent}!important;border-color:transparent!important;color:#ffffff}`);
     sideRule(['.text-white', '.text-slate-100', '.text-slate-200', '.text-slate-300', '.hover\\:text-slate-200:hover', '.text-blue-200', '.text-blue-300'], 'color:#ffffff');
-    sideRule(['.text-slate-400'], `color:${glass(0.78)}`);
-    sideRule(['.text-slate-500', '.text-slate-600', '.hover\\:text-slate-300:hover'], `color:${glass(0.62)}`);
-    sideRule(['.text-blue-400'], 'color:#bfdbfe');
-    sideRule(['.bg-blue-600'], `background-color:${mix(accent, '#38bdf8', 45)}!important;color:#ffffff`);
-    sideRule(['.bg-blue-600\\/20'], `background-color:${glass(0.2)}`);
-    sideRule(['.bg-blue-500\\/5'], `background-color:${glass(0.12)}`);
-    sideRule(['.bg-blue-500\\/20', '.bg-slate-800', '.bg-slate-800\\/60', '.hover\\:bg-slate-800:hover', '.hover\\:bg-slate-800\\/60:hover'], `background-color:${glass(0.16)}`);
-    sideRule(['.bg-slate-950', '.bg-slate-950\\/50', '.bg-slate-950\\/60', '.bg-slate-950\\/70'], `background-color:${glass(0.1)}`);
+    sideRule(['.text-slate-400'], `color:${glass(0.92)}`);
+    sideRule(['.text-slate-500', '.text-slate-600', '.hover\\:text-slate-300:hover'], `color:${glass(0.82)}`);
+    sideRule(['.text-blue-400'], 'color:#dbeafe');
+    sideRule(['.bg-blue-600'], `background-color:${shade(0.26)}!important;color:#ffffff`);
+    sideRule(['.bg-blue-600\\/20'], `background-color:${shade(0.2)}`);
+    sideRule(['.bg-blue-500\\/5'], `background-color:${shade(0.1)}`);
+    sideRule(['.bg-blue-500\\/20', '.bg-slate-800', '.bg-slate-800\\/60', '.hover\\:bg-slate-800:hover', '.hover\\:bg-slate-800\\/60:hover'], `background-color:${shade(0.18)}`);
+    sideRule(['.bg-slate-950', '.bg-slate-950\\/50', '.bg-slate-950\\/60', '.bg-slate-950\\/70'], `background-color:${shade(0.12)}`);
+    // Pictogrammes en dégradé : même règle, sans passer par une teinte plus pâle.
+    sideRule(['[class*="from-blue-600"]:not(.bg-clip-text)'], `background-image:none!important;background-color:${shade(0.2)}`);
     sideRule(['.border-slate-800', '.border-slate-800\\/70', '.border-slate-800\\/60', '.border-slate-800\\/80', '.border-blue-500\\/20', '.border-blue-500\\/30'], `border-color:${glass(0.18)}`);
     sideRule(['.border-slate-700', '.border-slate-600'], `border-color:${glass(0.28)}`);
     sideRule(['.hover\\:text-rose-400:hover'], 'color:#fecdd3');
