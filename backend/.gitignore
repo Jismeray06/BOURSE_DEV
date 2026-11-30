@@ -4,7 +4,9 @@
 /build
 
 # fichiers téléversés par les utilisateurs (documents, images) : jamais dans le dépôt
-/uploads
+# sauf les logos des établissements (aucune donnée personnelle)
+/uploads/*
+!/uploads/establishments
 
 # Logs
 logs
