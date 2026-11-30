@@ -13,7 +13,7 @@ import { HeroGlow, HeroStats } from '../components/home/HeroExtras';
 import { HeroEstablishments } from '../components/home/HeroEstablishments';
 import { FaqSection } from '../components/home/FaqSection';
 import { HomeFooter } from '../components/home/HomeFooter';
-import { LOGIN_PATH, useDashboardPath } from '../components/home/useHomeSession';
+import { useDashboardPath } from '../components/home/useHomeSession';
 import { assetUrl, defaultSiteSettings, fetchSiteSettings, type SiteSettings } from '../components/home/siteSettings';
 
 const CAMPUS_IMAGES = [
@@ -136,7 +136,6 @@ function HomeBody({ settings, darkMode, onToggleTheme }: { settings: SiteSetting
                   ? { label: <HomeText contentKey="navbar.1" />, onClick: () => router.push(dashboardPath) }
                   : { label: <HomeSetting value={settings.ctaSecondaryLabel} />, onClick: () => goToLogin(settings.ctaSecondaryLink), editable: true }
               }
-              secondary={dashboardPath ? undefined : { label: <HomeText contentKey="hero.trackingLabel" />, onClick: () => router.push(LOGIN_PATH) }}
             />
             <HeroEstablishments tone={lightHero ? 'light' : 'dark'} />
           </div>

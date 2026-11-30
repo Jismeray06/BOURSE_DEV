@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { EstablishmentIcon, logoSrc, useEstablishments } from '../panels/establishments';
+import { logoSrc, useEstablishments } from '../panels/establishments';
 import { ESTABLISHMENT_INFO } from './establishment-info';
-import { HomeText } from './HomepageEditor';
 
-const SLIDE_DURATION_MS = 4000;
+const SLIDE_DURATION_MS = 3000;
 const ARROW_CLS = {
   light: 'border-slate-300 text-slate-600 hover:border-blue-600 hover:text-blue-600',
   dark: 'border-white/30 text-white hover:border-white hover:bg-white/10',
@@ -46,7 +45,9 @@ const useIsPhone = () => useSyncExternalStore(subscribePhone, () => window.match
 // `tone` indique le fond sur lequel la roue est posée, comme pour le texte du bandeau.
 export function HeroEstablishments({ tone = 'dark' }: { tone?: 'light' | 'dark' }) {
   const light = tone === 'light';
-  const { establishments, loaded } = useEstablishments();
+  const { establishments: allEstablishments, loaded } = useEstablishments();
+  // Seuls les établissements qui ont un logo figurent sur la roue ; les autres restent proposés lors de la demande.
+  const establishments = allEstablishments.filter((establishment) => establishment.logoUrl);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const phone = useIsPhone();
@@ -83,14 +84,13 @@ export function HeroEstablishments({ tone = 'dark' }: { tone?: 'light' | 'dark' 
       }}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="mx-auto mt-12 w-full max-w-sm touch-pan-y sm:mt-0 sm:w-[28rem] sm:max-w-full lg:mr-0 lg:translate-x-6 min-[90rem]:translate-x-14"
+      className="mx-auto mt-16 w-full max-w-sm touch-pan-y sm:mt-0 sm:w-[28rem] sm:max-w-full lg:mr-0 lg:translate-x-6 min-[90rem]:translate-x-14"
     >
-      <p className={`text-center text-xs font-semibold uppercase tracking-widest ${light ? 'text-blue-600' : 'text-sky-300'}`}><HomeText contentKey="establishments.4" /></p>
 
       {/* Sur téléphone, la marge du bas réserve la place du nom. */}
       <ul className={`relative [perspective:900px] ${phone ? 'mb-8 mt-1 h-20 w-full' : 'mt-4 h-[22rem] w-32'}`}>
         {establishments.map((establishment, slide) => {
-          const logo = logoSrc(establishment.logoUrl);
+          const logo = logoSrc(establishment.logoUrl) ?? undefined;
           const info = ESTABLISHMENT_INFO[establishment.name];
           const offset = wheelOffset(slide, activeIndex, count);
           const active = offset === 0;
@@ -108,14 +108,10 @@ export function HeroEstablishments({ tone = 'dark' }: { tone?: 'light' | 'dark' 
               style={{ transform: `translateZ(-${radius}px) ${turn} translateZ(${radius}px) scale(${place.scale})`, opacity: place.opacity, zIndex: WHEEL.length - distance }}
             >
               <span
-                className={`flex h-full w-full items-center justify-center rounded-full bg-white transition-all duration-1000 ${phone ? 'p-2' : 'p-4'} ${active ? (phone ? 'shadow-[0_0_20px_5px_rgba(56,189,248,0.55)]' : 'shadow-[0_0_45px_12px_rgba(56,189,248,0.55)]') : 'grayscale brightness-75'}`}
+                className={`flex h-full w-full items-center justify-center bg-white transition-all duration-1000 ${phone ? 'rounded-xl p-1.5' : 'rounded-2xl p-3'} ${active ? (phone ? 'shadow-[0_0_20px_5px_rgba(56,189,248,0.55)]' : 'shadow-[0_0_45px_12px_rgba(56,189,248,0.55)]') : 'grayscale brightness-75'}`}
               >
-                {logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logo} alt="" className="h-full w-full object-contain" />
-                ) : (
-                  <EstablishmentIcon name={establishment.name} className={`${phone ? 'h-7 w-7' : 'h-12 w-12'} ${active ? 'text-blue-600' : 'text-slate-600'}`} />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo} alt="" className="h-full w-full object-contain" />
               </span>
               {/* Le nom tourne avec son logo : à côté sur grand écran (effacé au fond de la roue, où il serait illisible),
                   en dessous sur téléphone, pour le seul principal car les noms voisins se chevaucheraient. */}

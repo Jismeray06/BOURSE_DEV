@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { SiteSettings } from './siteSettings';
 import { assetUrl } from './siteSettings';
-import { Eye, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { EditPencil, HomeText, useHomeEdit } from './HomepageEditor';
 import { useLanguage } from './language';
 import { translateSetting } from './translate';
@@ -74,19 +74,17 @@ export function HeroBackground({ settings }: { settings: SiteSettings }) {
 }
 
 /**
- * Contenu textuel du hero (titre, sous-titre et deux boutons d'action).
+ * Contenu textuel du hero (titre, sous-titre et bouton d'action).
  * `tone` indique le fond sur lequel il est posé : « light » (fond blanc du mode clair) ou « dark » (fond bleu nuit, photos, dégradé).
  */
 export function HeroContent({
   settings,
   primary,
-  secondary,
   tone = 'dark',
   split = false,
 }: {
   settings: SiteSettings;
   primary: { label: ReactNode; onClick: () => void; editable?: boolean };
-  secondary?: { label: ReactNode; onClick: () => void };
   tone?: 'light' | 'dark';
   /** Texte aligné à gauche sur grand écran, quand un autre bloc occupe la droite du bandeau. */
   split?: boolean;
@@ -123,16 +121,6 @@ export function HeroContent({
           </button>
           {primary.editable && <EditPencil label="Modifier le texte du bouton" onClick={() => editHero('ctaSecondaryLabel')} />}
         </div>
-        {secondary && (
-          <button
-            type="button"
-            onClick={secondary.onClick}
-            className={`flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-[13px] font-semibold transition max-sm:min-h-10! max-sm:w-64 sm:whitespace-nowrap sm:rounded-lg sm:px-6 sm:py-3.5 sm:text-sm ${light ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50' : 'border-white/50 text-white hover:bg-white/10'}`}
-          >
-            <Eye className="h-4 w-4" aria-hidden />
-            <span>{secondary.label}</span>
-          </button>
-        )}
       </div>
     </div>
   );
