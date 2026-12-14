@@ -479,10 +479,10 @@ export class EstablishmentController {
   }
 
   private code() {
-    // 12 caractères tirés d'un alphabet de 32 signes sans ambiguïté (ni 0/O ni 1/I) : 60 bits d'aléa cryptographique,
-    // assez court pour être recopié, et la vérification par code e-mail empêche de deviner un quitus.
+    // 7 caractères tirés d'un alphabet de 32 signes sans ambiguïté (ni 0/O ni 1/I) : 35 bits d'aléa cryptographique,
+    // court pour être recopié ; c'est la vérification par code e-mail qui empêche d'utiliser un quitus deviné.
     const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-    return `QT-${Array.from({ length: 12 }, () => alphabet[randomInt(alphabet.length)]).join('')}`;
+    return `QT-${Array.from({ length: 7 }, () => alphabet[randomInt(alphabet.length)]).join('')}`;
   }
 
   private registrationNumber(establishment: string) {

@@ -14,7 +14,7 @@ const pendingDemoWhere = {
   status: { in: pendingStatuses },
   OR: [
     { user: { email: { endsWith: '@demo.univ-mahajanga.mg' } } },
-    { quitus: { code: { in: ['ISSTM-2026-DEMO-001', 'ISSTM-2026-DEMO-002', 'ISSTM-2026-DEMO-003'] } } },
+    { quitus: { code: { in: ['QT-DEMO001', 'QT-DEMO002', 'QT-DEMO003', 'ISSTM-2026-DEMO-001', 'ISSTM-2026-DEMO-002', 'ISSTM-2026-DEMO-003'] } } },
   ],
 };
 

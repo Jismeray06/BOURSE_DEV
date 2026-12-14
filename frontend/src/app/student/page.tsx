@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SidebarLogo } from '../../components/layout/SidebarLogo';
+import { useSidebarShortcut } from '../../components/layout/useSidebarShortcut';
+import { CollapsedSidebar } from '../../components/layout/CollapsedSidebar';
 import { AccountPanel } from '../../components/panels/AccountPanel';
 import { AdminSettingsPanel } from '../../components/theme/AdminSettingsPanel';
 import { ConfirmDialog } from '../../components/layout/ConfirmDialog';
@@ -91,6 +93,7 @@ export default function StudentPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'mydossier' | 'notifications' | 'notabene' | 'account' | 'settings'>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed: sidebarCollapsed, expand: expandSidebar } = useSidebarShortcut(setSidebarOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [settings, setSettings] = useInterfaceSettings('student');
   const systemDark = useSystemDark();
@@ -403,7 +406,8 @@ export default function StudentPage() {
 
       {/* --- SIDEBAR : cachée sous 1025px, ouverte via le bouton menu --- */}
       {sidebarOpen && <button aria-label="Fermer le menu" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-slate-950/70 min-[1025px]:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto bg-slate-900/95 border-r border-slate-800/80 backdrop-blur-xl transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} min-[1025px]:translate-x-0`}>
+      {sidebarCollapsed && <CollapsedSidebar onExpand={expandSidebar} />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto bg-slate-900/95 border-r border-slate-800/80 backdrop-blur-xl transition-[transform,translate,visibility] duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarCollapsed ? 'min-[1025px]:invisible min-[1025px]:-translate-x-full' : 'min-[1025px]:translate-x-0'}`}>
         <div>
           <div className="p-5 sm:p-6 border-b border-slate-800/80 flex items-center gap-3">
             <SidebarLogo />
@@ -531,7 +535,7 @@ export default function StudentPage() {
       </aside>
 
       {/* --- CONTENU PRINCIPAL : marge gauche = largeur exacte de la barre latérale (w-72) --- */}
-      <div className="flex min-w-0 flex-1 flex-col min-h-screen relative z-10 min-[1025px]:ml-72">
+      <div className={`flex min-w-0 flex-1 flex-col min-h-screen relative z-10 ${sidebarCollapsed ? 'min-[1025px]:ml-16' : 'min-[1025px]:ml-72'}`}>
         
         <header className="relative z-20 border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center gap-3">
           <button aria-label="Ouvrir le menu" onClick={() => setSidebarOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-800 transition hover:border-blue-500/50 min-[1025px]:hidden"><Menu className="w-5 h-5" /></button>

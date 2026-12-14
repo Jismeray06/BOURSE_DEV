@@ -121,7 +121,7 @@ export class AccountService {
     return buffer.length > 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
   }
 
-  private async deleteAvatarFile(url: string | null | undefined) {
+  async deleteAvatarFile(url: string | null | undefined) {
     if (!url?.startsWith(avatarPrefix)) return;
     await unlink(join(this.avatarDirectory, url.slice(avatarPrefix.length))).catch(() => undefined);
   }

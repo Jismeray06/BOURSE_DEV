@@ -1906,7 +1906,7 @@ La seconde, intitulée « Générer les manquants », permet de générer automa
 
 Chaque étudiant ne peut recevoir qu’un seul quitus dans le système, ce qui permet d’éviter les doublons.
 
-Le code généré commence par les caractères « QT- », suivis de 12 caractères choisis aléatoirement. Cette combinaison rend le code difficile à deviner et permet d’identifier chaque quitus de manière unique.
+Le code généré commence par les caractères « QT- », suivis de 7 caractères choisis aléatoirement. Le code reste court, donc facile à recopier. Une contrainte d’unicité en base de données garantit qu’aucun quitus n’est délivré deux fois, et le code de vérification à 6 chiffres envoyé par e-mail empêche d’utiliser un quitus qui aurait été deviné.
 
 Une fois le quitus généré, l’établissement peut communiquer son code à l’étudiant, en dehors de la plateforme.
 

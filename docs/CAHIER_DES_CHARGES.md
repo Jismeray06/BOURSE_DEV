@@ -352,7 +352,7 @@ Le manifeste (`manifest.webmanifest`), le Service Worker (`sw.js`) et son compos
 | RG-06 | « L1 » détecté par l'expression `/licence\s*1\|\bL1\b/i` sur le libellé du niveau. |
 | RG-07 | Si l'établissement a configuré un curriculum, niveau et parcours d'un dossier doivent être **actifs** dans ce curriculum ; sans curriculum, aucune validation. |
 | RG-08 | Un quitus est unique (`code`), lié à au plus un étudiant inscrit et à au plus un dossier. |
-| RG-09 | Code de quitus : `QT-` + 12 caractères majuscules/chiffres sans ambiguïté (alphabet de 32 signes, 60 bits aléatoires) ; comparaison insensible à la casse (mise en majuscules). |
+| RG-09 | Code de quitus : `QT-` + 7 caractères majuscules/chiffres sans ambiguïté (alphabet de 32 signes, 35 bits aléatoires) ; comparaison insensible à la casse (mise en majuscules). |
 | RG-10 | Seuls les étudiants **actifs** sans quitus reçoivent un quitus lors de la génération. |
 | RG-11 | La scolarité ne décide que des dossiers `SOUMIS`/`EN_REVISION` ; la décision est `VALIDE` ou `REFUSE` ; le refus exige un motif non vide. |
 | RG-12 | Le statut du `User` et celui du dossier sont mis à jour dans une même transaction (décision, soumission, forçage admin). |
@@ -815,13 +815,13 @@ Le script [seed.mjs](backend/prisma/seed.mjs) est **idempotent** (upserts) et cr
 - le **curriculum ISSTM** — Niveaux : L1, L2, L3 (Licence), M1, M2 (Master) ; Parcours Licence : GI, GC, GT, GE, GInfo, GEI, GBM, GH, GArch ; Parcours Master : GE (ISEA), GAOH, G.Logiciel, GC, EII, TR, GI, GBM ;
 - **16 pièces requises** (5 inscription-Licence, 6 inscription-Master, 5 candidature-Licence) ;
 - **20 étudiants fictifs** `ISSTM-2026-001…020` avec comptes de connexion liés (mot de passe commun) ;
-- **8 quitus de démonstration** `ISSTM-2026-DEMO-001…008` (pour les 8 premiers étudiants).
+- **8 quitus de démonstration** `QT-DEMO001…008` (pour les 8 premiers étudiants).
 
 **Aucun dossier à traiter n'est créé** : la liste de la scolarité n'est alimentée que par les dépôts réels des étudiants. Le script optionnel [seed-demo.mjs](backend/prisma/seed-demo.mjs) crée des brouillons et des décisions fictives pour les tableaux de bord ; [clean-pending-demo.mjs](backend/prisma/clean-pending-demo.mjs) retire les anciens dossiers fictifs encore `SOUMIS`/`EN_REVISION` (les comptes, quitus et dossiers validés/refusés sont conservés ; arrêt si un dossier fictif contient des pièces).
 
 Les établissements viennent des migrations (`add_establishments`, `add_missing_establishments`) et se gèrent ensuite depuis l'espace admin.
 
-⚠️ Les quitus de démonstration ont un format différent des quitus réels (`QT-…`) et sont **faciles à deviner** : à ne jamais laisser en production. Comme les adresses des fiches fictives sont factices, le code à 6 chiffres de vérification est écrit dans les journaux du serveur **hors production**.
+⚠️ Les quitus de démonstration (`QT-DEMO00X`) ont le même format que les quitus réels (`QT-…`) mais ne sont pas aléatoires : ils sont **faciles à deviner** : à ne jamais laisser en production. Comme les adresses des fiches fictives sont factices, le code à 6 chiffres de vérification est écrit dans les journaux du serveur **hors production**.
 
 ## 14. Tests et qualité
 
@@ -841,7 +841,7 @@ Plan de test minimal recommandé (voir §16) : tests d'intégration sur RG-02, R
 1. Création de compte → réception de l'e-mail → clic sur le lien → connexion.
 2. Connexion avec un e-mail non vérifié → message + renvoi du lien.
 3. Connexion Google (nouveau compte, puis compte existant, puis compte désactivé).
-4. Étudiant : choix ISSTM → L1 → GInfo → quitus `ISSTM-2026-DEMO-001` → saisie du **code à 6 chiffres** reçu à l'adresse de la fiche (hors production : visible dans les journaux du serveur) → téléversement de 4 pièces (CIN, quitus, résidence, bac) → soumission → vérifier la notification « Dossier soumis ».
+4. Étudiant : choix ISSTM → L1 → GInfo → quitus `QT-DEMO001` → saisie du **code à 6 chiffres** reçu à l'adresse de la fiche (hors production : visible dans les journaux du serveur) → téléversement de 4 pièces (CIN, quitus, résidence, bac) → soumission → vérifier la notification « Dossier soumis ».
 5. Même parcours en L2 : le relevé de bac n'est plus exigé.
 6. Soumission avec une pièce manquante → refus. Pièce > 10 Mo ou `.docx` → refus.
 7. Quitus d'un autre établissement → refus.
@@ -877,7 +877,7 @@ Plan de test minimal recommandé (voir §16) : tests d'intégration sur RG-02, R
 | T-04 | Les statistiques de l'accueil (« + 12 000 étudiants », « 100 % dématérialisé ») sont des textes modifiables non reliés aux données ; seul le nombre d'établissements est calculé. |
 | T-05 | La page étudiant contient des données factices par défaut (`RAKOTO Jean`, `etudiant@gmail.com`, « 11 Septembre 2026 ») visibles brièvement avant le chargement. |
 | T-06 | `homepage-defaults.json` existe en **deux exemplaires** (backend et frontend) qui doivent rester identiques à la main ; l'oubli de l'un fait refuser ou ignorer des clés. |
-| T-07 | Le placeholder du champ quitus (« ISSTM-2026-DEMO-001 ») et le préfixe des routes (`/establishment/isstm/…`) rappellent l'ISSTM alors que l'application est multi-établissements. |
+| T-07 | Le placeholder du champ quitus (« QT-DEMO001 ») et le préfixe des routes (`/establishment/isstm/…`) rappellent l'ISSTM alors que l'application est multi-établissements. |
 
 ### 15.2 Architecture
 | # | Constat |

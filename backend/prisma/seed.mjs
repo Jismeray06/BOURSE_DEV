@@ -149,21 +149,27 @@ async function main() {
   // Quitus de démonstration : ils permettent de tester immédiatement la
   // vérification d'un quitus pour les étudiants inscrits à l'ISSTM.
   const demoQuitus = [
-    ['ISSTM-2026-DEMO-001', 'ISSTM-2026-001'],
-    ['ISSTM-2026-DEMO-002', 'ISSTM-2026-002'],
-    ['ISSTM-2026-DEMO-003', 'ISSTM-2026-003'],
-    ['ISSTM-2026-DEMO-004', 'ISSTM-2026-004'],
-    ['ISSTM-2026-DEMO-005', 'ISSTM-2026-005'],
-    ['ISSTM-2026-DEMO-006', 'ISSTM-2026-006'],
-    ['ISSTM-2026-DEMO-007', 'ISSTM-2026-007'],
-    ['ISSTM-2026-DEMO-008', 'ISSTM-2026-008'],
+    ['QT-DEMO001', 'ISSTM-2026-001'],
+    ['QT-DEMO002', 'ISSTM-2026-002'],
+    ['QT-DEMO003', 'ISSTM-2026-003'],
+    ['QT-DEMO004', 'ISSTM-2026-004'],
+    ['QT-DEMO005', 'ISSTM-2026-005'],
+    ['QT-DEMO006', 'ISSTM-2026-006'],
+    ['QT-DEMO007', 'ISSTM-2026-007'],
+    ['QT-DEMO008', 'ISSTM-2026-008'],
   ];
 
   let createdQuitus = 0;
   for (const [code, registrationNumber] of demoQuitus) {
     const student = studentsByRegistrationNumber.get(registrationNumber);
     const existingQuitus = await prisma.quitus.findUnique({ where: { enrollmentId: student.id } });
-    if (existingQuitus) continue;
+    if (existingQuitus) {
+      // Migration des anciens quitus de démonstration (ISSTM-2026-DEMO-00X) vers le nouveau format court.
+      if (existingQuitus.code.startsWith('ISSTM-2026-DEMO-')) {
+        await prisma.quitus.update({ where: { id: existingQuitus.id }, data: { code } });
+      }
+      continue;
+    }
 
     await prisma.quitus.upsert({
       where: { code },

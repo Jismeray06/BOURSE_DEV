@@ -10,6 +10,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { SidebarLogo } from "../../components/layout/SidebarLogo";
+import { useSidebarShortcut } from "../../components/layout/useSidebarShortcut";
+import { CollapsedSidebar } from "../../components/layout/CollapsedSidebar";
 import { DossierViewer } from "../../components/panels/DossierViewer";
 import { AdminSettingsPanel } from "../../components/theme/AdminSettingsPanel";
 import { ConfirmDialog } from "../../components/layout/ConfirmDialog";
@@ -85,6 +87,7 @@ export default function ScolaritePage() {
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [settingsTabId, setSettingsTabId] = useState<"appearance" | "behavior" | "identity">("appearance");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed: sidebarCollapsed, expand: expandSidebar } = useSidebarShortcut(setSidebarOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [dossierApplicationId, setDossierApplicationId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -225,7 +228,8 @@ export default function ScolaritePage() {
     <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100 selection:bg-blue-600 selection:text-white">
       {sidebarOpen && <button aria-label="Fermer le menu" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-slate-950/70 min-[1025px]:hidden" />}
       {/* Barre latérale : cachée sous 1025px, ouverte via le bouton menu */}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800/80 bg-slate-900/95 backdrop-blur-xl transition-transform duration-200 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} min-[1025px]:translate-x-0`}>
+      {sidebarCollapsed && <CollapsedSidebar onExpand={expandSidebar} />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800/80 bg-slate-900/95 backdrop-blur-xl transition-[transform,translate,visibility] duration-200 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${sidebarCollapsed ? 'min-[1025px]:invisible min-[1025px]:-translate-x-full' : 'min-[1025px]:translate-x-0'}`}>
         <div>
           <div className="flex items-center gap-3 border-b border-slate-800/80 p-5 sm:p-6">
             <SidebarLogo />
@@ -355,7 +359,7 @@ export default function ScolaritePage() {
         </div>
       </aside>
       {/* Contenu : marge gauche = largeur exacte de la barre latérale (w-72) */}
-      <div className="relative flex min-h-screen min-w-0 flex-1 flex-col overflow-hidden min-[1025px]:ml-72">
+      <div className={`relative flex min-h-screen min-w-0 flex-1 flex-col overflow-hidden ${sidebarCollapsed ? 'min-[1025px]:ml-16' : 'min-[1025px]:ml-72'}`}>
         <div className="pointer-events-none absolute left-1/3 top-1/4 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-[160px]" />
         <header className="relative z-20 flex items-center gap-3 border-b border-slate-800/80 bg-slate-950/60 px-4 py-3 sm:px-6 sm:py-4">
           <button aria-label="Ouvrir le menu" onClick={() => setSidebarOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-800 transition hover:border-blue-500/50 min-[1025px]:hidden"><Menu className="h-5 w-5" /></button>

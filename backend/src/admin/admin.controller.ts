@@ -11,8 +11,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { RegistrationStatus, UserRole } from '@prisma/client';
+import { AccountService } from '../account/account.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { PrismaService } from '../common/prisma.service.js';
+import { DocumentService } from '../documents/document.service.js';
 
 type StatusBody = { status?: unknown };
 const STATUS_LABELS: Record<RegistrationStatus, string> = { BROUILLON: 'Brouillon', SOUMIS: 'Soumis', EN_REVISION: 'En révision', VALIDE: 'Validé', REFUSE: 'Refusé' };
@@ -27,6 +29,8 @@ export class AdminController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authService: AuthService,
+    private readonly documentService: DocumentService,
+    private readonly accountService: AccountService,
   ) {}
 
   @Get('users')
@@ -280,6 +284,17 @@ export class AdminController {
       this.prisma.notification.create({ data: { userId: id, type: 'APPLICATION_STATUS', title: 'Statut de votre dossier modifié', message: `L'administration a passé votre dossier au statut « ${STATUS_LABELS[status]} ».` } }),
     ]);
     return student;
+  }
+
+  // Suppression définitive d'un compte étudiant : dossier, pièces déposées, notifications et photo sont effacés.
+  // La fiche d'inscription tenue par l'établissement est conservée (elle est seulement détachée du compte).
+  @Delete('students/:id')
+  async deleteStudent(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    const admin = await this.authService.requireAdmin(authorization);
+    const { avatarUrl, storageNames } = await this.authService.deleteStudentAccount(admin, id);
+    await this.documentService.removeFiles(storageNames);
+    await this.accountService.deleteAvatarFile(avatarUrl);
+    return { id };
   }
 
   private requiredText(value: unknown, label: string) {

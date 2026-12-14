@@ -35,6 +35,8 @@ import { DossierViewer } from '../../components/panels/DossierViewer';
 import { AdminSettingsPanel } from '../../components/theme/AdminSettingsPanel';
 import { ConfirmDialog } from '../../components/layout/ConfirmDialog';
 import { SidebarLogo } from '../../components/layout/SidebarLogo';
+import { useSidebarShortcut } from '../../components/layout/useSidebarShortcut';
+import { CollapsedSidebar } from '../../components/layout/CollapsedSidebar';
 import { EstablishmentBadge } from '../../components/panels/establishments';
 import { EstablishmentsAdminPanel, type Institution } from '../../components/panels/EstablishmentsAdminPanel';
 import { ViewToggle, type ViewMode } from '../../components/layout/ViewToggle';
@@ -187,8 +189,12 @@ export default function AdminPage() {
   const [purgeConfirmText, setPurgeConfirmText] = useState('');
   const [accountForm, setAccountForm] = useState({ fullName: '', email: '', password: '', role: 'ETABLISSEMENT' as StaffRole, establishment: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed: sidebarCollapsed, expand: expandSidebar } = useSidebarShortcut(setSidebarOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [dossierStudentId, setDossierStudentId] = useState<string | null>(null);
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingStudent, setDeletingStudent] = useState(false);
   const [settings, setSettings] = useState<AdminSettings>(defaultSettings);
   const systemDark = useSystemDark();
   const settingsLoadedRef = useRef(false);
@@ -509,6 +515,25 @@ export default function AdminPage() {
     setEstablishmentStudents(applyStatus);
   };
 
+  const askStudentDeletion = (student: Student) => { setError(''); setDeleteConfirmText(''); setStudentToDelete(student); };
+
+  const deleteStudent = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const target = studentToDelete;
+    if (!target || deleteConfirmText.trim() !== target.fullName.trim()) return;
+    setError(''); setDeletingStudent(true);
+    try {
+      const response = await fetch(`${apiUrl}/admin/students/${target.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` } });
+      const data = (await response.json().catch(() => ({}))) as { message?: string | string[] };
+      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message[0] : data.message || 'Impossible de supprimer cet étudiant.');
+      const withoutTarget = (list: Student[]) => list.filter((student) => student.id !== target.id);
+      setStudents(withoutTarget);
+      setEstablishmentStudents(withoutTarget);
+      void loadEstablishments(); void loadDashboard(); void loadAuditLog(); void loadTrashedAccounts();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Erreur de suppression.'); }
+    finally { setStudentToDelete(null); setDeletingStudent(false); }
+  };
+
   const establishmentLevels = useMemo(
     () => [...new Set(establishmentStudents.map((student) => student.level).filter((level): level is string => Boolean(level)))].sort(),
     [establishmentStudents],
@@ -561,7 +586,8 @@ export default function AdminPage() {
       {sidebarOpen && <button aria-label="Fermer le menu" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-slate-950/70 min-[1025px]:hidden" />}
 
       {/* Barre latérale : cachée sous 1025px, ouverte via le bouton menu */}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800/80 bg-slate-900/95 backdrop-blur-xl transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} min-[1025px]:translate-x-0`}>
+      {sidebarCollapsed && <CollapsedSidebar onExpand={expandSidebar} />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800/80 bg-slate-900/95 backdrop-blur-xl transition-[transform,translate,visibility] duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarCollapsed ? 'min-[1025px]:invisible min-[1025px]:-translate-x-full' : 'min-[1025px]:translate-x-0'}`}>
         <div>
           <div className="flex items-center gap-3 border-b border-slate-800/80 p-5 sm:p-6">
             <SidebarLogo />
@@ -631,7 +657,7 @@ export default function AdminPage() {
       </aside>
 
       {/* Contenu : marge gauche = largeur exacte de la barre latérale (w-72) sur ordinateur */}
-      <div className="relative flex min-h-screen min-w-0 flex-1 flex-col overflow-hidden min-[1025px]:ml-72">
+      <div className={`relative flex min-h-screen min-w-0 flex-1 flex-col overflow-hidden ${sidebarCollapsed ? 'min-[1025px]:ml-16' : 'min-[1025px]:ml-72'}`}>
         <div className="adm-glow pointer-events-none absolute left-1/3 top-1/4 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-[160px]" />
         <header className="relative z-20 flex items-center gap-3 border-b border-slate-800/80 bg-slate-950/60 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4">
           <button aria-label="Ouvrir le menu" onClick={() => setSidebarOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-800 transition hover:border-blue-500/50 min-[1025px]:hidden"><Menu className="h-5 w-5" /></button>
@@ -672,7 +698,7 @@ export default function AdminPage() {
 
           {activeTab === 'students' && !selectedEstablishment && <section className="rounded-3xl border border-slate-800/80 bg-slate-900/90 p-4 sm:p-6">
             <div className="mb-5 grid gap-3 rounded-2xl border border-slate-800 bg-slate-950/50 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto_auto]"><label className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><input value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Rechercher partout par nom ou e-mail" className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-3 text-base sm:text-sm max-[1024px]:min-h-[44px]" /></label><select value={globalStatus} onChange={(event) => setGlobalStatus(event.target.value as Status | '')} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-base sm:text-sm max-[1024px]:min-h-[44px]"><option value="">Tous les statuts</option>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><button onClick={exportStudentsCsv} className="min-h-[44px] rounded-xl border border-blue-500/40 px-3 text-xs font-bold text-blue-300">Exporter CSV</button><button onClick={exportStudentsPdf} className="min-h-[44px] rounded-xl border border-slate-700 px-3 text-xs font-bold">Exporter PDF</button></div>
-            {(globalSearch || globalStatus) && <div className="mb-5 space-y-2"><div className="flex items-center justify-between gap-3"><p className="text-xs text-slate-400">{displayedGlobalStudents.length} dossier(s) trouvé(s)</p><ViewToggle value={studentsView} onChange={setStudentsView} /></div><StudentTable students={displayedGlobalStudents} updateStatus={updateStatus} viewDossier={setDossierStudentId} layout={studentsView} /></div>}
+            {(globalSearch || globalStatus) && <div className="mb-5 space-y-2"><div className="flex items-center justify-between gap-3"><p className="text-xs text-slate-400">{displayedGlobalStudents.length} dossier(s) trouvé(s)</p><ViewToggle value={studentsView} onChange={setStudentsView} /></div><StudentTable students={displayedGlobalStudents} updateStatus={updateStatus} viewDossier={setDossierStudentId} deleteStudent={askStudentDeletion} layout={studentsView} /></div>}
             <div className="mb-5 flex items-start justify-between gap-3"><div><h2 className="text-base font-bold text-white">Choisir un établissement</h2><p className="mt-1 text-xs text-slate-400">Accédez à la liste des étudiants classée par établissement.</p></div><ViewToggle value={chooserView} onChange={setChooserView} /></div>
             {loading ? <p className="py-12 text-center text-slate-400">Chargement des établissements…</p> : <div className={chooserView === 'blocs' ? 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3' : 'space-y-2'}>{allEstablishments.map((item) => chooserView === 'blocs' ? <button key={item.establishment} onClick={() => void openEstablishment(item.establishment)} className="group min-w-0 rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-left transition hover:border-blue-500/60 hover:bg-blue-500/10 sm:p-5"><div className="flex items-start justify-between gap-3"><EstablishmentBadge name={item.establishment} logoUrl={institutions.find((institution) => institution.name === item.establishment)?.logoUrl} /><span className="shrink-0 rounded-full border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-400">{item.studentCount} étudiant(s)</span></div><h3 className="mt-4 break-words text-sm font-bold text-white group-hover:text-blue-300 sm:mt-5">{item.establishment}</h3><p className="mt-1 text-xs text-slate-500">Voir les étudiants</p></button> : <button key={item.establishment} onClick={() => void openEstablishment(item.establishment)} className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-3 text-left transition hover:border-blue-500/60 hover:bg-blue-500/10 sm:px-4"><EstablishmentBadge name={item.establishment} logoUrl={institutions.find((institution) => institution.name === item.establishment)?.logoUrl} /><span className="min-w-0 flex-1 break-words text-sm font-bold text-white group-hover:text-blue-300">{item.establishment}</span><span className="shrink-0 rounded-full border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-400">{item.studentCount} étudiant(s)</span></button>)}</div>}
           </section>}
@@ -686,7 +712,7 @@ export default function AdminPage() {
               <select value={programFilter} onChange={(event) => setProgramFilter(event.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-slate-300 outline-none focus:border-blue-500 sm:text-sm max-[1024px]:min-h-[44px]"><option value="">Tous les parcours</option>{establishmentPrograms.map((program) => <option key={program} value={program}>{program}</option>)}</select>
               <span className="flex items-center justify-center rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-slate-400 sm:col-span-2 xl:col-span-1">{displayedEstablishmentStudents.length} étudiant(s)</span>
             </div>
-            {establishmentStudents.length === 0 ? <p className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Aucun étudiant n’est encore présent pour le moment.</p> : <StudentTable students={displayedEstablishmentStudents} updateStatus={updateStatus} viewDossier={setDossierStudentId} layout={studentsView} />}
+            {establishmentStudents.length === 0 ? <p className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Aucun étudiant n’est encore présent pour le moment.</p> : <StudentTable students={displayedEstablishmentStudents} updateStatus={updateStatus} viewDossier={setDossierStudentId} deleteStudent={askStudentDeletion} layout={studentsView} />}
           </section>}
 
           {activeTab === 'accounts' && <section className="grid w-full gap-4 sm:gap-6 min-[1025px]:min-h-[calc(100vh-10.5rem)] min-[1025px]:grid-cols-[minmax(22rem,.85fr)_minmax(0,1.65fr)]">
@@ -890,6 +916,18 @@ export default function AdminPage() {
         </main>
       </div>
       {dossierStudentId && <DossierViewer endpoint={`/admin/students/${dossierStudentId}/dossier`} onClose={() => setDossierStudentId(null)} />}
+      {studentToDelete && <div role="dialog" aria-modal="true" aria-labelledby="delete-student-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <form onSubmit={(event) => void deleteStudent(event)} className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+          <h2 id="delete-student-title" className="text-base font-bold text-white">Supprimer définitivement cet étudiant</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-400">Le compte de <b className="break-all text-white">{studentToDelete.email}</b>, son dossier de bourse, ses pièces et ses notifications seront effacés de la base de données. La fiche d’inscription de l’établissement est conservée.</p>
+          <p className="mt-3 text-xs text-rose-300">Cette action est irréversible. Tapez « {studentToDelete.fullName} » pour confirmer.</p>
+          <input autoFocus required aria-label="Nom de l’étudiant à supprimer" value={deleteConfirmText} onChange={(event) => setDeleteConfirmText(event.target.value)} placeholder={studentToDelete.fullName} className={`mt-2 ${inputCls}`} />
+          <div className="mt-4 flex gap-2">
+            <button disabled={deletingStudent || deleteConfirmText.trim() !== studentToDelete.fullName.trim()} className="min-h-[44px] flex-1 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-40">{deletingStudent ? 'Suppression…' : 'Supprimer'}</button>
+            <button type="button" disabled={deletingStudent} onClick={() => setStudentToDelete(null)} className="min-h-[44px] flex-1 rounded-xl border border-slate-700 px-3 text-xs font-bold text-slate-300 hover:border-slate-500">Annuler</button>
+          </div>
+        </form>
+      </div>}
       <ConfirmDialog
         open={auditDeleteMode !== null}
         title={auditDeleteMode === 'all' ? 'Supprimer tout l’historique' : 'Supprimer la sélection'}
@@ -1004,7 +1042,7 @@ function DashboardPanel({ data, names, loading, openStudents, openHistory }: { d
 }
 
 
-function StudentTable({ students, updateStatus, viewDossier, layout }: { students: Student[]; updateStatus: (id: string, status: Status) => Promise<void>; viewDossier: (id: string) => void; layout: ViewMode }) {
+function StudentTable({ students, updateStatus, viewDossier, deleteStudent, layout }: { students: Student[]; updateStatus: (id: string, status: Status) => Promise<void>; viewDossier: (id: string) => void; deleteStudent: (student: Student) => void; layout: ViewMode }) {
   const cards = <>{students.map((student) => <div key={student.id} className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
         <p className="break-words font-bold text-white">{student.fullName}</p>
         <p className="break-all text-xs text-slate-400">{student.email}</p>
@@ -1012,7 +1050,7 @@ function StudentTable({ students, updateStatus, viewDossier, layout }: { student
           <div className="min-w-0"><p className="break-words text-slate-300">{student.establishment ?? 'Non renseigné'}</p><p className="text-slate-500">{student.level ?? student.program ?? '—'}</p></div>
           <span className="shrink-0 text-slate-400">{new Date(student.createdAt).toLocaleDateString('fr-FR')}</span>
         </div>
-        <select aria-label={`Statut de ${student.fullName}`} value={student.registrationStatus} onChange={(event) => void updateStatus(student.id, event.target.value as Status)} className={`mt-3 min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm font-semibold outline-none ${statusStyles[student.registrationStatus]}`}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><button onClick={() => viewDossier(student.id)} className="mt-2 min-h-[44px] w-full rounded-lg border border-blue-500/40 px-3 text-xs font-bold text-blue-300">Voir le dossier</button>
+        <select aria-label={`Statut de ${student.fullName}`} value={student.registrationStatus} onChange={(event) => void updateStatus(student.id, event.target.value as Status)} className={`mt-3 min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm font-semibold outline-none ${statusStyles[student.registrationStatus]}`}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><button onClick={() => viewDossier(student.id)} className="mt-2 min-h-[44px] w-full rounded-lg border border-blue-500/40 px-3 text-xs font-bold text-blue-300">Voir le dossier</button><button onClick={() => deleteStudent(student)} className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-rose-500/40 px-3 text-xs font-bold text-rose-300"><Trash2 className="h-4 w-4" />Supprimer</button>
       </div>)}</>;
   const empty = <p className="col-span-full rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Aucun étudiant trouvé.</p>;
   // Blocs : une carte par étudiant sur tous les écrans.
@@ -1022,7 +1060,7 @@ function StudentTable({ students, updateStatus, viewDossier, layout }: { student
     <div className="space-y-3 md:hidden">{cards}{students.length === 0 && empty}</div>
 
     {/* Tablette et ordinateur : tableau (défilement horizontal interne si besoin) */}
-    <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[780px] text-left text-sm"><thead className="border-b border-slate-800 text-xs uppercase text-slate-500"><tr><th className="p-3">Étudiant</th><th className="p-3">Formation</th><th className="p-3">Date</th><th className="p-3">Statut</th><th className="p-3">Dossier</th></tr></thead><tbody>{students.map((student) => <tr key={student.id} className="border-b border-slate-800/70"><td className="p-3"><p className="font-bold text-white">{student.fullName}</p><p className="break-all text-xs text-slate-400">{student.email}</p></td><td className="p-3 text-slate-300">{student.establishment ?? 'Non renseigné'}<br /><span className="text-xs text-slate-500">{student.level ?? student.program ?? '—'}</span></td><td className="whitespace-nowrap p-3 text-slate-400">{new Date(student.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3"><select aria-label={`Statut de ${student.fullName}`} value={student.registrationStatus} onChange={(event) => void updateStatus(student.id, event.target.value as Status)} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold outline-none max-[1024px]:min-h-[44px] ${statusStyles[student.registrationStatus]}`}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></td><td className="p-3"><button onClick={() => viewDossier(student.id)} className="min-h-[44px] rounded-lg border border-blue-500/40 px-3 text-xs font-bold text-blue-300">Voir le dossier</button></td></tr>)}{students.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-slate-500">Aucun étudiant trouvé.</td></tr>}</tbody></table></div>
+    <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[780px] text-left text-sm"><thead className="border-b border-slate-800 text-xs uppercase text-slate-500"><tr><th className="p-3">Étudiant</th><th className="p-3">Formation</th><th className="p-3">Date</th><th className="p-3">Statut</th><th className="p-3">Dossier</th></tr></thead><tbody>{students.map((student) => <tr key={student.id} className="border-b border-slate-800/70"><td className="p-3"><p className="font-bold text-white">{student.fullName}</p><p className="break-all text-xs text-slate-400">{student.email}</p></td><td className="p-3 text-slate-300">{student.establishment ?? 'Non renseigné'}<br /><span className="text-xs text-slate-500">{student.level ?? student.program ?? '—'}</span></td><td className="whitespace-nowrap p-3 text-slate-400">{new Date(student.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3"><select aria-label={`Statut de ${student.fullName}`} value={student.registrationStatus} onChange={(event) => void updateStatus(student.id, event.target.value as Status)} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold outline-none max-[1024px]:min-h-[44px] ${statusStyles[student.registrationStatus]}`}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></td><td className="p-3"><div className="flex items-center gap-2"><button onClick={() => viewDossier(student.id)} className="min-h-[44px] whitespace-nowrap rounded-lg border border-blue-500/40 px-3 text-xs font-bold text-blue-300">Voir le dossier</button><IconButton title="Supprimer définitivement" tone="danger" onClick={() => deleteStudent(student)}><Trash2 className="h-4 w-4" /></IconButton></div></td></tr>)}{students.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-slate-500">Aucun étudiant trouvé.</td></tr>}</tbody></table></div>
   </>;
 }
 

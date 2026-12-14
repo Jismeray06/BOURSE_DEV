@@ -3,6 +3,8 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SidebarLogo } from "../../components/layout/SidebarLogo";
+import { useSidebarShortcut } from "../../components/layout/useSidebarShortcut";
+import { CollapsedSidebar } from "../../components/layout/CollapsedSidebar";
 import { DossierViewer } from "../../components/panels/DossierViewer";
 import { AdminSettingsPanel } from "../../components/theme/AdminSettingsPanel";
 import { ConfirmDialog } from "../../components/layout/ConfirmDialog";
@@ -200,6 +202,7 @@ export default function EstablishmentPage() {
   const isEstablishmentAdmin =
     userRole === "ADMIN_ETABLISSEMENT" || userRole === "ETABLISSEMENT";
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed: sidebarCollapsed, expand: expandSidebar } = useSidebarShortcut(setSidebarOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [dossierStudentId, setDossierStudentId] = useState<string | null>(null);
   const [settings, setSettings] = useInterfaceSettings("etablissement");
@@ -885,8 +888,9 @@ export default function EstablishmentPage() {
         />
       )}
       {/* Barre latérale : cachée sous 1025px, ouverte via le bouton menu */}
+      {sidebarCollapsed && <CollapsedSidebar onExpand={expandSidebar} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800 bg-slate-900 transition-transform duration-200 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} min-[1025px]:translate-x-0`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-slate-800 bg-slate-900 transition-[transform,translate,visibility] duration-200 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${sidebarCollapsed ? 'min-[1025px]:invisible min-[1025px]:-translate-x-full' : 'min-[1025px]:translate-x-0'}`}
       >
         <div>
           <div className="flex items-center gap-3 border-b border-slate-800 p-5 sm:p-6">
@@ -1034,7 +1038,7 @@ export default function EstablishmentPage() {
         </div>
       </aside>
       {/* Contenu : marge gauche = largeur exacte de la barre latérale (w-72) */}
-      <main className="w-full min-w-0 flex-1 p-4 sm:p-6 min-[1025px]:ml-72 min-[1025px]:w-auto min-[1025px]:p-8">
+      <main className={`w-full min-w-0 flex-1 p-4 sm:p-6 ${sidebarCollapsed ? 'min-[1025px]:ml-16' : 'min-[1025px]:ml-72'} min-[1025px]:w-auto min-[1025px]:p-8`}>
         <header className="relative z-20 mb-5 flex items-center gap-3 sm:mb-6">
           <button
             aria-label="Ouvrir le menu"

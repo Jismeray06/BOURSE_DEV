@@ -313,6 +313,18 @@ export class AuthService {
     return updated;
   }
 
+  // Retourne les fichiers à effacer du disque : leurs lignes disparaissent en cascade avec le compte.
+  async deleteStudentAccount(actor: Actor, id: string) {
+    const student = await this.prisma.user.findFirst({
+      where: { id, role: UserRole.ETUDIANT },
+      select: { id: true, fullName: true, avatarUrl: true, application: { select: { documents: { select: { storageName: true } } } } },
+    });
+    if (!student) throw new NotFoundException('Compte étudiant introuvable.');
+    await this.prisma.user.delete({ where: { id: student.id } });
+    await this.logAudit('STAFF_ACCOUNT_PURGED', actor, student.id, student.fullName, 'Compte étudiant');
+    return { avatarUrl: student.avatarUrl, storageNames: student.application?.documents.map((document) => document.storageName) ?? [] };
+  }
+
   private async findAnyAccount(id: string, options: { includeTrashed?: boolean; requireTrashed?: boolean } = {}) {
     const account = await this.prisma.user.findFirst({
       where: {
